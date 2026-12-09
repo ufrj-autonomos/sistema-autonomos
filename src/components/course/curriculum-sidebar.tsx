@@ -93,12 +93,13 @@ export function CurriculumSidebar({
     setExpandedModules(new Set());
   };
 
-  // Contagem de aulas totais e concluídas
+  // Contagem de aulas totais e concluídas (restrita às aulas deste curso)
   const allLessons = modules.flatMap((m) => m.lessons);
   const totalLessons = allLessons.length;
-  const completedCount = completedLessonIds.length;
+  const completedSet = new Set(completedLessonIds);
+  const completedCount = allLessons.filter((l) => completedSet.has(l.id)).length;
   const progressPercent =
-    totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
+    totalLessons > 0 ? Math.min(100, Math.round((completedCount / totalLessons) * 100)) : 0;
 
   // Formatador de duração
   const formatDuration = (seconds?: number | null) => {

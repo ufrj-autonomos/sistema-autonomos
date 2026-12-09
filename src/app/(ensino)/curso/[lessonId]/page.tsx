@@ -194,11 +194,29 @@ export default async function CoursePlayerPage(props: PageProps) {
   if (session?.sub) {
     const [completedLessons, completedExercises] = await Promise.all([
       prisma.lessonProgress.findMany({
-        where: { memberId: session.sub, completed: true },
+        where: {
+          memberId: session.sub,
+          completed: true,
+          lesson: {
+            module: {
+              courseId: course.id,
+            },
+          },
+        },
         select: { lessonId: true },
       }),
       prisma.exerciseProgress.findMany({
-        where: { memberId: session.sub, completed: true },
+        where: {
+          memberId: session.sub,
+          completed: true,
+          exercise: {
+            lesson: {
+              module: {
+                courseId: course.id,
+              },
+            },
+          },
+        },
         select: { exerciseId: true },
       }),
     ]);
