@@ -39,7 +39,7 @@ export default async function AdminTablePage(props: {
       timelineEvent: true,
       team: true,
     };
-  } else if (["member", "project", "sponsor", "competition", "timelineevent"].includes(tableSlug)) {
+  } else if (["member", "project", "sponsor", "competition", "timelineevent", "alumnitestimonial"].includes(tableSlug)) {
     query.include = {
       team: true,
     };

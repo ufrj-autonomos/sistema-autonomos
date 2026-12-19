@@ -28,8 +28,9 @@ model Team {
   projects      Project[]
   sponsors      Sponsor[]
   competitions  Competition[]
-  timeline      TimelineEvent[]
-  galleryImages GalleryImage[]
+  timeline           TimelineEvent[]
+  galleryImages      GalleryImage[]
+  alumniTestimonials AlumniTestimonial[]
 }
 
 model Project {
@@ -222,4 +223,30 @@ model SiteSettings {
   harpiaEmail       String?
   harpiaFormLink    String?
   updatedAt         DateTime @updatedAt
+}
+
+model AlumniTestimonial {
+  id                Int      @id @default(autoincrement())
+  name              String
+  role              String
+  roleEn            String?
+  roleFr            String?
+  period            String
+  currentPosition   String?
+  currentPositionEn String?
+  currentPositionFr String?
+  quote             String
+  quoteEn           String?
+  quoteFr           String?
+  photo             String?
+  linkedin          String?
+  teamId            Int?
+  team              Team?    @relation(fields: [teamId], references: [id])
+  showOnSite        Boolean  @default(true)
+  orderIndex        Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([teamId])
+  @@index([showOnSite])
 }

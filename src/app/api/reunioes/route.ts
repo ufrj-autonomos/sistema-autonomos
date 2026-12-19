@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
-import { isTechnicalArea } from '@/lib/member-fields';
+import { isOperationalActiveMember, isTechnicalArea } from '@/lib/member-fields';
 import { canUserManageMeetings, getMeetingsDashboardData, isGeneralAutonomosMeeting, KNOWN_AREAS } from '@/lib/meetings/service';
 
 export async function GET(req: NextRequest) {
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
 
     // 2. Buscar membros da área/equipe para inicializar presenças (Reunião Geral inclui todos os membros ativos)
     const isGeneral = isGeneralAutonomosMeeting({ area, teamId: normalizedTeamId });
-    const areaMembers = await tx.member.findMany({
+    const rawAreaMembers = await tx.member.findMany({
       where: isGeneral
         ? {
             active: true,
@@ -81,8 +81,10 @@ export async function POST(req: NextRequest) {
               : { teamId: null }),
             area: { contains: area, mode: 'insensitive' },
           },
-      select: { id: true },
+      select: { id: true, email: true, active: true, role: true, area: true, status: true },
     });
+
+    const areaMembers = rawAreaMembers.filter((m) => isOperationalActiveMember(m));
 
     if (areaMembers.length > 0) {
       await tx.meetingAttendance.createMany({

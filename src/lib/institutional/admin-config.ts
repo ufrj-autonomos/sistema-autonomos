@@ -302,5 +302,29 @@ export const adminModels: Record<string, AdminModel> = {
       { name: "value", label: "Identificador (Slug)", type: "string", required: true, description: "O slug usado internamente no código. Ex: x500" },
       { name: "description", label: "Descrição", type: "text", description: "Breve descrição do modelo 3D." },
     ]
+  },
+  alumnitestimonial: {
+    name: "Relatos de Ex-Membros",
+    table: "alumniTestimonial",
+    primaryKey: "id",
+    listFields: ["name", "role", "period", "teamId", "showOnSite", "orderIndex"],
+    fields: [
+      { name: "showOnSite", label: "Exibir no site", type: "boolean", description: "Marque para exibir este relato na seção de história do site." },
+      { name: "name", label: "Nome do Ex-Membro", type: "string", required: true, description: "Ex: Maria Clara Souza" },
+      { name: "teamId", label: "Equipe (Opcional)", type: "select", options: [...teamOptions, { label: 'Geral (Ambas as equipes)', value: '' }], description: "Equipe a que pertenceu, ou Geral para exibir em ambas." },
+      { name: "role", label: "Cargo / Área na Equipe", type: "string", required: true, description: "Ex: Ex-Capitã · Software" },
+      { name: "roleEn", label: "Cargo / Área (EN)", type: "string", description: "Tradução." },
+      { name: "roleFr", label: "Cargo / Área (FR)", type: "string", description: "Tradução." },
+      { name: "period", label: "Período na Equipe", type: "string", required: true, description: "Ex: 2019 – 2023" },
+      { name: "currentPosition", label: "Atuação Atual", type: "string", description: "Ex: Engenheira de Robótica na Empresa X" },
+      { name: "currentPositionEn", label: "Atuação Atual (EN)", type: "string", description: "Tradução." },
+      { name: "currentPositionFr", label: "Atuação Atual (FR)", type: "string", description: "Tradução." },
+      { name: "quote", label: "Relato / Depoimento", type: "text", required: true, description: "Depoimento sobre a experiência na equipe." },
+      { name: "quoteEn", label: "Relato / Depoimento (EN)", type: "text", description: "Tradução." },
+      { name: "quoteFr", label: "Relato / Depoimento (FR)", type: "text", description: "Tradução." },
+      { name: "photo", label: "Foto", type: "image", description: "Foto do ex-membro (opcional)." },
+      { name: "linkedin", label: "LinkedIn URL", type: "string", description: "Link do perfil no LinkedIn (opcional)." },
+      { name: "orderIndex", label: "Ordem de Exibição", type: "number", description: "Menor número aparece primeiro (ex: 1, 2, 3)." },
+    ]
   }
 };

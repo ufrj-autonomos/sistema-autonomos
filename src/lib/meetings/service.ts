@@ -336,7 +336,7 @@ export async function getMeetingsDashboardData(user: SafeUser, requestedPeriod?:
       active: true,
       status: { notIn: ['SUSPENDED', 'REJECTED'] },
     },
-    select: { id: true, name: true, avatar: true, area: true, role: true, teamId: true, active: true, status: true, institutionalMemberId: true },
+    select: { id: true, name: true, email: true, avatar: true, area: true, role: true, teamId: true, active: true, status: true, institutionalMemberId: true },
   });
 
   const allMembers = rawMembers

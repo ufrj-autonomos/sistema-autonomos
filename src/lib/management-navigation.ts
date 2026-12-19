@@ -33,6 +33,7 @@ export function isManagementPage(pathname: string) { return isManagementPath(pat
 export const INSTITUTIONAL_LINKS = [
   ['Painel do site', ''],
   ['História (Timeline)', '/timelineevent'],
+  ['Relatos de Ex-Membros', '/alumnitestimonial'],
   ['Galeria de Fotos', '/galleryimage'],
   ['Competições', '/competition'],
   ['Patrocinadores', '/sponsor'],
