@@ -8,7 +8,7 @@ import {
   Plus,
   Search,
   ShieldAlert,
-  Trash2,
+  RotateCcw,
   User,
   X,
   FileText,
@@ -113,22 +113,26 @@ export function DisciplinaryManagement({
     }
   };
 
-  const handleDeleteOccurrence = async () => {
+  const handleRevokePunishment = async () => {
     if (!deletingRecord) return;
     setIsDeleting(true);
     try {
       const res = await fetch(`/api/gestao/advertencias/${deletingRecord.id}`, {
         method: 'DELETE',
       });
+      const resData = await res.json().catch(() => null);
       if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Erro ao remover ocorrência.');
+        throw new Error(resData?.error || 'Erro ao revogar punição.');
       }
-      toast.success('Ocorrência removida com sucesso.');
+      toast.success(
+        resData?.reactivated
+          ? 'Punição revogada e integrante reativado com sucesso!'
+          : 'Punição revogada com sucesso.'
+      );
       setDeletingRecord(null);
       await refreshData();
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Falha ao excluir ocorrência.');
+      toast.error(err instanceof Error ? err.message : 'Falha ao revogar punição.');
     } finally {
       setIsDeleting(false);
     }
@@ -587,10 +591,11 @@ export function DisciplinaryManagement({
                             <button
                               type="button"
                               onClick={() => setDeletingRecord(occ)}
-                              className="p-1.5 rounded-lg text-muted-foreground hover:text-red-600 hover:bg-red-500/10 transition cursor-pointer"
-                              title="Remover ocorrência"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-muted-foreground hover:text-amber-700 dark:hover:text-amber-300 hover:bg-amber-500/10 transition cursor-pointer"
+                              title="Revogar punição"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              <span>Revogar</span>
                             </button>
                           </td>
                         )}
@@ -958,7 +963,20 @@ export function DisciplinaryManagement({
                           {new Date(w.createdAt).toLocaleDateString('pt-BR')}
                         </span>
                       </div>
-                      <span className="text-muted-foreground">Por: {w.issuedByName || 'Liderança'}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-muted-foreground">Por: {w.issuedByName || 'Liderança'}</span>
+                        {data.canManage && (
+                          <button
+                            type="button"
+                            onClick={() => setDeletingRecord(w)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium text-amber-700 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 transition cursor-pointer"
+                            title="Revogar punição"
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                            <span>Revogar punição</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <p className="text-sm text-foreground leading-relaxed font-medium">{w.reason}</p>
@@ -990,17 +1008,17 @@ export function DisciplinaryManagement({
         </div>
       )}
 
-      {/* MODAL: CONFIRMAR EXCLUSÃO */}
+      {/* MODAL: CONFIRMAR REVOGAÇÃO DE PUNIÇÃO */}
       {deletingRecord && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="w-full max-w-md rounded-2xl bg-card border border-border p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
             <h3 className="font-display text-lg font-bold text-foreground">
-              Excluir Ocorrência?
+              Revogar Punição?
             </h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Deseja realmente remover esta ocorrência de{' '}
-              <strong className="text-foreground">{deletingRecord.memberName}</strong>? O cálculo de
-              advertências será recalculado imediatamente.
+              Deseja realmente revogar esta punição de{' '}
+              <strong className="text-foreground">{deletingRecord.memberName}</strong>? O histórico e o cálculo de
+              advertências serão atualizados imediatamente.
             </p>
             <div className="flex justify-end gap-3 pt-2">
               <button
@@ -1013,10 +1031,10 @@ export function DisciplinaryManagement({
               <button
                 type="button"
                 disabled={isDeleting}
-                onClick={handleDeleteOccurrence}
-                className="px-4 py-2 rounded-lg bg-red-600 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 transition cursor-pointer"
+                onClick={handleRevokePunishment}
+                className="px-4 py-2 rounded-lg bg-amber-600 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-50 transition cursor-pointer"
               >
-                {isDeleting ? 'Removendo...' : 'Sim, Excluir'}
+                {isDeleting ? 'Revogando...' : 'Sim, Revogar Punição'}
               </button>
             </div>
           </div>

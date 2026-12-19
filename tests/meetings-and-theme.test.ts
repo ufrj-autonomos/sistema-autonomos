@@ -93,26 +93,31 @@ test('Theme and team mapping logic', () => {
   assert.equal(canUserManageMeetings(coordinatorNautilus, 1), true);
   assert.equal(canUserManageMeetings(coordinatorNautilus, 2), false);
 
-  // Áreas visíveis para o coordenador: somente a sua equipe
+  // Áreas visíveis para o coordenador: sua equipe + Reunião Geral da Autônomos
   const coordHarpiaAreas = getVisibleAreasForUser(coordinatorHarpia);
-  assert.equal(coordHarpiaAreas.length, 3);
-  assert.ok(coordHarpiaAreas.every((a) => a.teamId === 2));
+  assert.equal(coordHarpiaAreas.length, 4);
+  assert.ok(coordHarpiaAreas.some((a) => a.area === 'Geral' && a.teamId === null));
+  assert.ok(coordHarpiaAreas.filter((a) => a.area !== 'Geral').every((a) => a.teamId === 2));
 
-  // Verificação de visibilidade de áreas
+  // Verificação de visibilidade de áreas (todos veem a Reunião Geral da Autônomos)
   const harpiaAreas = getVisibleAreasForUser(harpiaUser);
-  assert.equal(harpiaAreas.length, 3);
-  assert.ok(harpiaAreas.every((a) => a.teamId === 2));
+  assert.equal(harpiaAreas.length, 4);
+  assert.ok(harpiaAreas.some((a) => a.area === 'Geral' && a.teamId === null));
+  assert.ok(harpiaAreas.filter((a) => a.area !== 'Geral').every((a) => a.teamId === 2));
 
   const nautilusAreas = getVisibleAreasForUser(nautilusUser);
-  assert.equal(nautilusAreas.length, 3);
-  assert.ok(nautilusAreas.every((a) => a.teamId === 1));
+  assert.equal(nautilusAreas.length, 4);
+  assert.ok(nautilusAreas.some((a) => a.area === 'Geral' && a.teamId === null));
+  assert.ok(nautilusAreas.filter((a) => a.area !== 'Geral').every((a) => a.teamId === 1));
 
   const autonomosAreas = getVisibleAreasForUser(autonomosUser);
-  assert.equal(autonomosAreas.length, 2);
+  assert.equal(autonomosAreas.length, 3);
+  assert.ok(autonomosAreas.some((a) => a.area === 'Geral' && a.teamId === null));
   assert.ok(autonomosAreas.every((a) => a.teamId === null));
 
   const adminAreas = getVisibleAreasForUser(adminUser);
-  assert.equal(adminAreas.length, 8);
+  assert.equal(adminAreas.length, 9);
+  assert.ok(adminAreas.some((a) => a.area === 'Geral' && a.teamId === null));
 
   // Tema do site: Admin deve ser automaticamente Autônomos (null para sobrescritas de divisão)
   assert.equal(getEffectiveTeamTheme(harpiaUser), 'harpia');

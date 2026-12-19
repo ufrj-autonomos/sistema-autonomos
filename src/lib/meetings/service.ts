@@ -54,7 +54,12 @@ export const KNOWN_AREAS: AreaDefinition[] = [
   { area: 'Eletrônica', teamId: 1, label: 'Eletrônica', teamSlug: 'nautilus', icon: '🔌' },
   { area: 'Gestão', teamId: null, label: 'Gente e Gestão', teamSlug: 'autonomos', icon: '👥', coordinator: 'Henrique' },
   { area: 'Marketing', teamId: null, label: 'Marketing', teamSlug: 'autonomos', icon: '📲', coordinator: 'Thiago' },
+  { area: 'Geral', teamId: null, label: 'Reunião Geral', teamSlug: 'autonomos', icon: '🏛️' },
 ];
+
+export function isGeneralAutonomosMeeting(input: { area: string; teamId: number | null }): boolean {
+  return input.area === 'Geral' && input.teamId === null;
+}
 
 export function canUserManageMeetings(user: SafeUser, targetTeamId?: number | null): boolean {
   if (hasEffectiveRole(user, 'ADMIN')) return true;
@@ -81,9 +86,16 @@ export function getVisibleAreasForUser(user: SafeUser): AreaDefinition[] {
     list = KNOWN_AREAS.filter((a) => a.teamId === null);
   }
 
+  const generalArea = KNOWN_AREAS.find((a) => isGeneralAutonomosMeeting(a));
+  if (generalArea && !list.some((a) => isGeneralAutonomosMeeting(a))) {
+    list = [...list, generalArea];
+  }
+
   return list.map((a) => {
     let label = a.label;
-    if (isAdmin) {
+    if (a.area === 'Geral' && a.teamId === null) {
+      label = isAdmin ? 'Reunião Geral (Autônomos)' : 'Reunião Geral';
+    } else if (isAdmin) {
       if (a.teamSlug === 'harpia') {
         label = `${a.area} (Harpia)`;
       } else if (a.teamSlug === 'nautilus') {
@@ -269,13 +281,18 @@ export async function getMeetingsDashboardData(user: SafeUser, requestedPeriod?:
   const periodMeta = periods.find((p) => p.code === period) || null;
   const isArchived = Boolean(periodMeta && !periodMeta.isCurrent);
 
-  // Buscar todas as reuniões do período no escopo da equipe do usuário (Admin vê todas)
+  // Buscar todas as reuniões do período no escopo da equipe do usuário (Admin vê todas; Reunião Geral é visível a todos)
   const isAdmin = hasEffectiveRole(user, 'ADMIN');
   const isDualTechnical = !isAdmin && isDualDivisionTechnicalMember(user);
-  const meetingWhere: { period: string; teamId?: number | null | { in: number[] } } = { period };
-  if (!isAdmin) {
-    meetingWhere.teamId = isDualTechnical ? { in: [1, 2] } : user.teamId ?? null;
-  }
+  const meetingWhere = isAdmin
+    ? { period }
+    : {
+        period,
+        OR: [
+          { teamId: isDualTechnical ? { in: [1, 2] } : user.teamId ?? null },
+          { area: 'Geral', teamId: null },
+        ],
+      };
 
   const allMeetings = await prisma.meeting.findMany({
     where: meetingWhere,
@@ -556,9 +573,11 @@ export async function getMeetingsDashboardData(user: SafeUser, requestedPeriod?:
       }
     >();
 
-    // Inicializar membros ativos cadastrados na área
+    // Inicializar membros ativos cadastrados na área (Reunião Geral inclui todos os membros ativos)
+    const isGeneral = isGeneralAutonomosMeeting(def);
     allMembers
       .filter((m) => {
+        if (isGeneral) return true;
         if (!memberBelongsToDivisionTeam(m, def.teamId)) return false;
         return m.area.toLowerCase().includes(def.area.toLowerCase());
       })
@@ -582,7 +601,7 @@ export async function getMeetingsDashboardData(user: SafeUser, requestedPeriod?:
 
         if (!memberMap.has(att.memberId)) {
           const activeMem = allMembers.find((m) => m.id === att.memberId);
-          if (activeMem && (activeMem.teamId === def.teamId || (def.teamId === null && activeMem.teamId === null))) {
+          if (activeMem && (isGeneral || activeMem.teamId === def.teamId || (def.teamId === null && activeMem.teamId === null))) {
             memberMap.set(att.memberId, {
               id: att.memberId,
               name: att.member.name,
@@ -635,7 +654,10 @@ export async function getMeetingsDashboardData(user: SafeUser, requestedPeriod?:
       .sort((a, b) => b.pct - a.pct || a.name.localeCompare(b.name, 'pt-BR'));
 
     return {
-      def,
+      def: {
+        ...def,
+        canEdit: canUserManageMeetings(user, def.teamId),
+      },
       meetings: areaMeetings.map((m) => ({
         id: m.id,
         title: m.title,

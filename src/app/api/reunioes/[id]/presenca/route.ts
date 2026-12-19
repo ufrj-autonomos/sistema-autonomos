@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
-import { canUserManageMeetings } from '@/lib/meetings/service';
+import { canUserManageMeetings, isGeneralAutonomosMeeting } from '@/lib/meetings/service';
 import type { MeetingAttendanceStatus } from '@prisma/client';
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -29,7 +29,13 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     }
 
     if (typeof memberId !== 'string' || (notes !== undefined && (typeof notes !== 'string' || notes.length > 1000))) return NextResponse.json({ error: 'Dados de presença inválidos.' }, { status: 400 });
-    const member = await prisma.member.findFirst({ where: { id: memberId, teamId: meeting.teamId, active: true, status: 'APPROVED' }, select: { id: true } });
+    const isGeneral = isGeneralAutonomosMeeting(meeting);
+    const member = await prisma.member.findFirst({
+      where: isGeneral
+        ? { id: memberId, active: true, status: 'APPROVED' }
+        : { id: memberId, teamId: meeting.teamId, active: true, status: 'APPROVED' },
+      select: { id: true },
+    });
     if (!member) return NextResponse.json({ error: 'Selecione um integrante ativo desta equipe.' }, { status: 400 });
 
     const attendance = await prisma.meetingAttendance.upsert({

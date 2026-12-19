@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
 import { isTechnicalArea } from '@/lib/member-fields';
-import { canUserManageMeetings, getMeetingsDashboardData, KNOWN_AREAS } from '@/lib/meetings/service';
+import { canUserManageMeetings, getMeetingsDashboardData, isGeneralAutonomosMeeting, KNOWN_AREAS } from '@/lib/meetings/service';
 
 export async function GET(req: NextRequest) {
   try {
@@ -63,18 +63,24 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // 2. Buscar membros da área/equipe para inicializar presenças
+    // 2. Buscar membros da área/equipe para inicializar presenças (Reunião Geral inclui todos os membros ativos)
+    const isGeneral = isGeneralAutonomosMeeting({ area, teamId: normalizedTeamId });
     const areaMembers = await tx.member.findMany({
-      where: {
-        active: true,
-        status: 'APPROVED',
-        ...(normalizedTeamId !== null
-          ? isTechnicalArea(area)
-            ? { OR: [{ teamId: normalizedTeamId }, { teamId: null }] }
-            : { teamId: normalizedTeamId }
-          : { teamId: null }),
-        area: { contains: area, mode: 'insensitive' },
-      },
+      where: isGeneral
+        ? {
+            active: true,
+            status: 'APPROVED',
+          }
+        : {
+            active: true,
+            status: 'APPROVED',
+            ...(normalizedTeamId !== null
+              ? isTechnicalArea(area)
+                ? { OR: [{ teamId: normalizedTeamId }, { teamId: null }] }
+                : { teamId: normalizedTeamId }
+              : { teamId: null }),
+            area: { contains: area, mode: 'insensitive' },
+          },
       select: { id: true },
     });
 

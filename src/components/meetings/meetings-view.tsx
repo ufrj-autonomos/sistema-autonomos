@@ -86,6 +86,7 @@ export interface DetailedArea {
     teamSlug: 'nautilus' | 'harpia' | 'autonomos';
     icon: string;
     coordinator?: string;
+    canEdit?: boolean;
   };
   meetings: {
     id: string;
@@ -493,6 +494,7 @@ export function MeetingsView({
   const activeDetailedArea = data.detailedAreas.find(
     (da) => `${da.def.area}-${da.def.teamId}` === activeTab
   );
+  const canEditActiveArea = Boolean(canEdit && (activeDetailedArea?.def.canEdit ?? true));
 
   const currentMeetingIdx = activeDetailedArea && activeDetailedArea.meetings.length > 0
     ? Math.min(selectedMeetingIndex, activeDetailedArea.meetings.length - 1)
@@ -1340,7 +1342,7 @@ export function MeetingsView({
                 </div>
               )}
 
-              {canEdit && (
+              {canEditActiveArea && (
                 <button
                   type="button"
                   onClick={() =>
@@ -1356,8 +1358,8 @@ export function MeetingsView({
           </div>
 
           <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{attendanceNotice}</p>
-          {areaViewMode === 'feed' && <MeetingFeed area={activeDetailedArea} userId={user.id} canEdit={canEdit} onMinutes={setMinutesMeeting} onRollCall={id => { setSelectedMeetingIndex(activeDetailedArea.meetings.findIndex(meeting => meeting.id === id)); setAreaViewMode('cards'); }} />}
-          {canEdit && areaViewMode !== 'feed' && currentMeeting && <button type="button" onClick={() => setMinutesMeeting(currentMeeting)} className="mb-4 inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm hover:bg-accent">{currentMeeting.hasMinutes ? 'Ler / editar ata da reunião selecionada' : 'Adicionar ata da reunião selecionada'}</button>}
+          {areaViewMode === 'feed' && <MeetingFeed area={activeDetailedArea} userId={user.id} canEdit={canEditActiveArea} onMinutes={setMinutesMeeting} onRollCall={id => { setSelectedMeetingIndex(activeDetailedArea.meetings.findIndex(meeting => meeting.id === id)); setAreaViewMode('cards'); }} />}
+          {canEditActiveArea && areaViewMode !== 'feed' && currentMeeting && <button type="button" onClick={() => setMinutesMeeting(currentMeeting)} className="mb-4 inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm hover:bg-accent">{currentMeeting.hasMinutes ? 'Ler / editar ata da reunião selecionada' : 'Adicionar ata da reunião selecionada'}</button>}
           {/* MODO 1: CHAMADA POR REUNIÃO (OTIMIZADO PARA CELULAR E TOQUE RÁPIDO) */}
           {areaViewMode === 'cards' && (
             <div className="space-y-4 animate-in fade-in duration-200">
@@ -1494,7 +1496,7 @@ export function MeetingsView({
                             </div>
 
                             {/* Botões de toque rápido para coordenadores e admins */}
-                            {canEdit && (
+                            {canEditActiveArea && (
                               <div className="grid grid-cols-6 gap-1.5 pt-1 border-t border-border/50">
                                 {(
                                   [
@@ -1570,7 +1572,7 @@ export function MeetingsView({
                     <span className="text-muted-foreground">{config.label}</span>
                   </div>
                 ))}
-                {canEdit && (
+                {canEditActiveArea && (
                   <span className="ml-auto text-amber-600 dark:text-amber-400 font-medium">
                     💡 Clique em uma célula para alterar a presença
                   </span>
@@ -1618,7 +1620,7 @@ export function MeetingsView({
                                 #{mIdx + 1}
                               </span>
                             </div>
-                            {canEdit && (
+                            {canEditActiveArea && (
                               <button
                                 type="button"
                                 onClick={() => handleDeleteMeeting(meeting.id, meeting.title)}
@@ -1678,7 +1680,7 @@ export function MeetingsView({
                                   key={meeting.id}
                                   className="px-2 py-2 text-center border-r border-border"
                                 >
-                                  {canEdit ? (
+                                  {canEditActiveArea ? (
                                     <div className="relative inline-block group">
                                       <button
                                         type="button"
@@ -1930,7 +1932,7 @@ export function MeetingsView({
           <DialogFooter><button type="button" disabled={savingAttendance} onClick={() => setTableAttendance(null)} className="min-h-11 rounded-lg border border-border px-4 text-sm hover:bg-accent disabled:opacity-50">Cancelar</button><button type="button" disabled={savingAttendance || !tableAttendance || tableAttendance.currentStatus === tableAttendance.selectedStatus} onClick={async () => { if (!tableAttendance) return; const request = tableAttendance; const saved = await triggerChangeAttendance(request.meetingId, request.meetingTitle, request.memberId, request.memberName, request.currentStatus, request.selectedStatus); if (saved) setTableAttendance(null); }} className="min-h-11 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50">{savingAttendance ? 'Salvando…' : 'Confirmar alteração'}</button></DialogFooter>
         </DialogContent>
       </Dialog>
-      {minutesMeeting && <MeetingMinutesDialog meeting={minutesMeeting} canEdit={canEdit} onClose={() => setMinutesMeeting(null)} onSaved={() => { void refreshData(); router.refresh(); }} />}
+      {minutesMeeting && <MeetingMinutesDialog meeting={minutesMeeting} canEdit={canEditActiveArea} onClose={() => setMinutesMeeting(null)} onSaved={() => { void refreshData(); router.refresh(); }} />}
     </div>
   );
 }
