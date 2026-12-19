@@ -335,6 +335,19 @@ export function MeetingsView({
     return () => window.removeEventListener('resize', handleResize);
   }, [data.detailedAreas]);
 
+  useEffect(() => {
+    const el = tabsRef.current;
+    if (!el) return;
+    const handleWheel = (e: WheelEvent) => {
+      if (e.deltaY !== 0 && !e.shiftKey && el.scrollWidth > el.clientWidth) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => el.removeEventListener('wheel', handleWheel);
+  }, []);
+
   const scrollTabs = (direction: 'left' | 'right') => {
     const el = tabsRef.current;
     if (!el) return;
@@ -696,12 +709,7 @@ export function MeetingsView({
           <div
             ref={tabsRef}
             onScroll={checkTabsScroll}
-            onWheel={(e) => {
-              if (e.deltaY !== 0 && !e.shiftKey) {
-                e.currentTarget.scrollLeft += e.deltaY;
-              }
-            }}
-            className="flex-1 flex items-center gap-1.5 overflow-x-auto pb-2.5 pt-0.5 scrollbar-areas"
+            className="flex-1 flex items-center gap-1.5 overflow-x-auto overscroll-contain pb-2.5 pt-0.5 scrollbar-areas"
           >
             <button
               type="button"
